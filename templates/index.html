@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PlaceLibre — Billetterie</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+</head>
+<body data-control="{{ 'yes' if control else 'no' }}">
+<header>
+  <a class="brand" href="/"><span class="mark">P</span> PlaceLibre</a>
+  <nav aria-label="Navigation">
+    <button data-page="events">Événements</button>
+    <button data-page="control">Contrôle</button>
+    <button data-page="stats">Statistiques</button>
+  </nav>
+</header>
+<main>
+  <section id="events" class="page">
+    <div class="hero">
+      <div><p class="overline">BILLETTERIE D'ÉVÉNEMENTS</p><h1>Choisissez votre prochaine sortie.</h1>
+        <p>Concerts, matchs et spectacles. Réservez votre place, puis récupérez votre billet numérique.</p></div>
+    </div>
+    <h2>Événements disponibles</h2>
+    <div id="event-list" class="cards" aria-live="polite"></div>
+    <div id="booking" class="panel" hidden>
+      <div class="section-heading"><div><h2 id="event-name"></h2><p id="event-info"></p></div><button id="close-booking" class="secondary">Fermer</button></div>
+      <div class="metrics" id="inventory"></div>
+      <p id="booking-status" class="status" aria-live="polite"></p>
+      <button id="join">Rejoindre la file d'attente</button>
+      <div id="seat-panel" hidden>
+        <h3>Plan des places</h3>
+        <p><span class="legend free"></span> Disponible <span class="legend busy"></span> Indisponible <span class="legend selected"></span> Sélectionnée</p>
+        <div class="stage">SCÈNE / TERRAIN</div>
+        <div id="seats"></div>
+        <p id="seat-selected">Sélectionnez une place ou choisissez une place automatique.</p>
+        <button id="reserve">Bloquer la place</button>
+      </div>
+      <div id="hold-panel" hidden>
+        <h3>Réservation temporaire</h3>
+        <p id="hold-info"></p>
+        <p class="timer" id="countdown" aria-live="polite"></p>
+        <button id="confirm">Confirmer l'achat (simulation)</button>
+        <p>Le paiement est simulé pour le projet.</p>
+      </div>
+      <div id="ticket-panel" class="ticket" hidden>
+        <h3>Votre billet</h3>
+        <div id="ticket-info"></div>
+        <img id="ticket-qr" alt="QR code du billet" width="200" height="200">
+        <p><a id="qr-download" download="billet-qr.png">Télécharger le QR code</a></p>
+        <button id="print-ticket" class="secondary">Imprimer le billet</button>
+      </div>
+    </div>
+  </section>
+  <section id="control" class="page" hidden>
+    <h1>Contrôle à l'entrée</h1>
+    <p>Scannez le QR avec un téléphone, ouvrez son lien ou collez le code du billet.</p>
+    <form id="control-form" class="panel form">
+      <label for="ticket-id">Identifiant du billet</label>
+      <input id="ticket-id" required placeholder="Code du billet ou lien de contrôle">
+      <label for="check-event">Événement à contrôler</label>
+      <select id="check-event" required></select>
+      <label for="staff-pin">Code agent</label>
+      <input id="staff-pin" type="password" required placeholder="PIN">
+      <button type="submit">Vérifier et valider l'entrée</button>
+      <p id="control-result" class="status" aria-live="polite"></p>
+    </form>
+  </section>
+  <section id="stats" class="page" hidden>
+    <div class="section-heading"><h1>Statistiques de vente</h1><button id="refresh-stats" class="secondary">Actualiser</button></div>
+    <p>Résultats calculés par agrégation MongoDB à partir des billets émis.</p>
+    <div id="stats-metrics" class="metrics"></div>
+    <div class="table-wrap"><table><thead><tr><th>Événement</th><th>Places</th><th>Billets</th><th>Remplissage</th><th>Recettes</th><th>Entrées</th></tr></thead>
+      <tbody id="stats-table"></tbody></table></div>
+  </section>
+  <p id="global-error" class="status error" role="alert"></p>
+</main>
+<footer>Projet NoSQL — Hanae El Haddani &amp; Salma Marouani</footer>
+</body>
+</html>
