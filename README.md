@@ -58,8 +58,11 @@ Copy-Item .env.example .env
 ```
 
 Le fichier `.env` contient :
-- `HOLD_SECONDS=120` : durée du blocage ;
-- `STAFF_PIN=demo1234` : PIN de démonstration ;
+- `HOLD_SECONDS=120` : durée du blocage temporaire ;
+- `STAFF_PIN=demo1234` : code PIN agent pour le contrôle des billets ;
+- `ADMIN_USER=admin` : identifiant de l'espace administrateur ;
+- `ADMIN_PASSWORD=admin1234` : mot de passe de l'espace administrateur (vérifié côté serveur, jamais exposé dans le JS) ;
+- `FLASK_SECRET_KEY=` : clé secrète de session Flask (optionnelle en local, générée aléatoirement si vide ; recommandez une clé fixe en démonstration multi-redémarrage) ;
 - `PUBLIC_URL=http://localhost:5000` : URL utilisée dans les QR codes.
 
 ### Lancer le projet
@@ -283,16 +286,29 @@ Une nouvelle tentative de confirmation avec le même token renvoie toujours le m
 
 Si l'inventaire Redis disparaît alors que MongoDB indique qu'il a déjà été initialisé, seed.py refuse de le recréer automatiquement. Ne pas exécuter FLUSHALL/FLUSHDB pendant les ventes. La perte simultanée des volumes, la réplication/failover, la restauration après sinistre et la sécurité de production ne sont pas couvertes par ce prototype.
 
-## 6. Démonstration de l'interface
+## 6. Démonstration de l'interface & Espace Administrateur
 
-1. Ouvrir localhost:5000.
-2. Cliquer sur un concert, un match ou un spectacle.
-3. Rejoindre la file. Une fois admis, choisir une place verte (ou aucun choix pour une attribution automatique).
-4. Bloquer la place. Le délai s'affiche, et le stock diminue.
-5. Confirmer l'achat simulé. Le billet apparaît dès l'écriture MongoDB. Télécharger le PNG ou imprimer la page du billet.
-6. Pour démontrer l'expiration, bloquer une place sans confirmer et attendre 120 secondes. La place redevient disponible. Pour accélérer, modifier HOLD_SECONDS dans .env puis `docker compose up -d --force-recreate web worker`.
-7. Contrôle : cliquer sur Contrôle, copier l'identifiant du billet, sélectionner le bon événement et entrer le PIN (demo1234 par défaut). Cliquer Vérifier et valider. Réessayer avec le même billet : entrée refusée.
-8. Statistiques : taux, recettes et entrées sont issus de MongoDB.
+### Parcours client
+1. Ouvrir **http://localhost:5000**.
+2. Utiliser la barre de recherche et les filtres (catégorie, ville, date) dans **Événements à venir**.
+3. Cliquer sur **Réserver maintenant** pour lancer le parcours guidé en 5 étapes :
+   1. Choix de l'événement ;
+   2. File d'attente virtuelle FIFO avec barre de progression ;
+   3. Sélection de la place sur le plan interactif (vert = disponible, rose = sélectionnée, orange = temporairement réservée, gris = vendue) ;
+   4. Confirmation de la réservation avec compte à rebours synchronisé sur l'horloge Redis ;
+   5. Génération du billet électronique QR code (téléchargeable, imprimable et enregistré dans **Mes billets**).
+4. Pour démontrer l'expiration, bloquer une place sans confirmer et attendre `HOLD_SECONDS` (120 s par défaut). La place redevient automatiquement verte.
+5. **Contrôle des billets** (`/control`) : saisir le PIN agent (`demo1234` par défaut), choisir l'événement et valider. Les 4 états sont clairement affichés : *Billet valide*, *Billet déjà utilisé*, *Billet introuvable*, *Billet associé à un autre événement*.
+
+### Espace administrateur (`/admin`)
+1. Ouvrir **http://localhost:5000/admin** et se connecter avec `ADMIN_USER` / `ADMIN_PASSWORD` (`admin` / `admin1234` par défaut, configurables dans `.env`).
+2. Consulter les KPIs temps réel (total événements, billets vendus, places disponibles, réservations temporaires, chiffre d'affaires en MAD, taux de remplissage, files d'attente).
+3. Cliquer sur **Créer un événement** (`/admin/create`) pour :
+   - renseigner les métadonnées (nom, description, catégorie, date/heure, ville, lieu, image de couverture par URL ou importation PNG/JPG/WEBP/GIF) ;
+   - choisir une salle existante **ou** créer une nouvelle salle personnalisée (nombre de sections, noms, rangées, places par rangée, prix en MAD) ;
+   - prévisualiser la capacité totale et le plan des places avant validation.
+4. Après validation, le backend enregistre la salle/événement dans MongoDB, initialise atomiquement Redis via `inventory.initialize()`, puis publie l'événement uniquement si les deux bases ont réussi (en cas d'échec partiel, aucun événement incomplet n'est ouvert à la vente).
+5. Depuis le tableau de gestion : consulter les statistiques détaillées par section, modifier un événement (les tarifs/capacité/plan sont verrouillés dès qu'un billet ou une réservation existe), fermer/réouvrir/archiver, ou supprimer uniquement lorsqu'aucune activité ni aucun billet n'existe.
 
 Le QR code contient un lien vers /control?ticket=<id>, qui ouvre le formulaire, mais n'effectue pas lui-même la validation. Un agent doit fournir le PIN et sélectionner l'événement. Pour scanner depuis un téléphone sur le même réseau, définir PUBLIC_URL (dans .env) sur l'adresse IPv4 locale du PC : par exemple http://192.168.x.x:5000, autoriser le port 5000 sur le réseau privé si nécessaire, puis recréer web avec Docker Compose et générer un nouveau QR. Ne pas exposer cette application de démonstration sur Internet.
 
@@ -310,6 +326,18 @@ Le QR code contient un lien vers /control?ticket=<id>, qui ouvre le formulaire, 
 | GET | /api/tickets/<ticket_id>/qr | PNG du QR |
 | POST | /api/control | {"ticket_id":"...", "event_id":"concert"}, header X-Staff-Pin |
 | GET | /api/stats | Statistiques MongoDB |
+| GET | /api/control/events | Liste des événements (y compris fermés) pour le contrôle |
+| GET | /api/admin/session | État de session administrateur |
+| POST | /api/admin/login | Connexion administrateur (cookie HttpOnly) |
+| POST | /api/admin/logout | Déconnexion administrateur |
+| GET | /api/admin/dashboard | KPIs et liste complète des événements (protégé) |
+| GET/POST | /api/admin/rooms | Liste et création de salles réutilisables (protégé) |
+| GET/POST | /api/admin/events | Liste et création événement + init Redis atomique (protégé) |
+| GET | /api/admin/events/<id>/stats | Statistiques détaillées par section (protégé) |
+| PATCH/PUT | /api/admin/events/<id> | Modification métadonnées (et tarifs si aucune activité) (protégé) |
+| POST | /api/admin/events/<id>/status | Ouvrir / fermer / archiver (protégé) |
+| DELETE | /api/admin/events/<id> | Suppression sécurisée uniquement sans activité (protégé) |
+| POST | /api/admin/upload | Importation d'une image de couverture (protégé) |
 
 Exemple PowerShell (le worker doit fonctionner) :
 
@@ -429,7 +457,10 @@ Après avoir démarré tous les services et exécuté seed.py :
 
 ```powershell
 docker compose exec web python -m tests.test_integration
+docker compose exec web python -m tests.test_admin_integration
 ```
+
+Le test `test_admin_integration` vérifie la protection des routes admin, la validation backend, la création d'un événement avec salle personnalisée, l'initialisation Redis, la mise à jour tarifaire verrouillée après vente, la réservation/QR/contrôle sur un événement nouvellement créé, la fermeture, et la suppression sécurisée.
 
 Le test crée et nettoie un événement temporaire indépendant. Il vérifie :
 - 20 acheteurs concurrents tentent la même place → un seul obtient la réservation ;

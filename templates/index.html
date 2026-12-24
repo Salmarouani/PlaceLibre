@@ -3,79 +3,315 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PlaceLibre — Billetterie</title>
+  <title>PlaceLibre — Billetterie Événementielle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script defer src="{{ url_for('static', filename='app.js') }}"></script>
 </head>
-<body data-control="{{ 'yes' if control else 'no' }}">
-<header>
-  <a class="brand" href="/"><span class="mark">P</span> PlaceLibre</a>
-  <nav aria-label="Navigation">
-    <button data-page="events">Événements</button>
-    <button data-page="control">Contrôle</button>
-    <button data-page="stats">Statistiques</button>
-  </nav>
+<body data-control="{{ 'yes' if control else 'no' }}" data-initial-page="{{ initial_page or 'home' }}">
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/>
+          <path d="M13 5v2M13 17v2M13 11v2"/>
+        </svg>
+      </span>
+      <span>Place<span class="brand-accent">Libre</span></span>
+    </a>
+    <button id="mobile-menu-toggle" class="mobile-menu-btn" aria-label="Ouvrir le menu" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+    <nav id="main-nav" class="main-nav" aria-label="Navigation principale">
+      <button type="button" class="nav-link" data-page="home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        Accueil
+      </button>
+      <button type="button" class="nav-link" data-page="events">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        Événements
+      </button>
+      <button type="button" class="nav-link" data-page="my-tickets">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg>
+        Mes billets
+      </button>
+      <button type="button" class="nav-link" data-page="control">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>
+        Contrôle des billets
+      </button>
+      <a class="nav-link nav-admin" href="/admin">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5Z"/><path d="M9 12l2 2 4-4"/></svg>
+        Administration
+      </a>
+    </nav>
+  </div>
 </header>
+
 <main>
-  <section id="events" class="page">
-    <div class="hero">
-      <div><p class="overline">BILLETTERIE D'ÉVÉNEMENTS</p><h1>Choisissez votre prochaine sortie.</h1>
-        <p>Concerts, matchs et spectacles. Réservez votre place, puis récupérez votre billet numérique.</p></div>
+  <!-- ======= PAGE ACCUEIL / ÉVÉNEMENTS ======= -->
+  <section id="page-events" class="page-view">
+    <div id="hero-section" class="hero">
+      <div class="hero-grid">
+        <div>
+          <span class="eyebrow">Billetterie nouvelle génération</span>
+          <h1>Vivez des expériences <span class="gradient-text">inoubliables</span></h1>
+          <p class="hero-subtitle">Découvrez, réservez et profitez des meilleurs événements.</p>
+          <div class="hero-actions">
+            <button type="button" id="hero-explore-btn" class="btn btn-primary btn-lg">
+              Explorer les événements
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+            </button>
+            <button type="button" class="btn btn-secondary btn-lg" data-page="my-tickets">
+              Consulter mes billets
+            </button>
+          </div>
+        </div>
+        <div class="hero-stats" aria-label="Points forts de la plateforme">
+          <div class="hero-stat-card">
+            <span class="hero-stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            </span>
+            <div>
+              <strong>Zéro survente</strong>
+              <span>Verrouillage atomique Redis &amp; scripts Lua</span>
+            </div>
+          </div>
+          <div class="hero-stat-card">
+            <span class="hero-stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </span>
+            <div>
+              <strong>Temps réel</strong>
+              <span>File FIFO équitable et compte à rebours serveur</span>
+            </div>
+          </div>
+          <div class="hero-stat-card">
+            <span class="hero-stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h3v3M17 20h3M20 14v3"/></svg>
+            </span>
+            <div>
+              <strong>Billets QR certifiés</strong>
+              <span>Persistance MongoDB et validation unique</span>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
-    <h2>Événements disponibles</h2>
-    <div id="event-list" class="cards" aria-live="polite"></div>
-    <div id="booking" class="panel" hidden>
-      <div class="section-heading"><div><h2 id="event-name"></h2><p id="event-info"></p></div><button id="close-booking" class="secondary">Fermer</button></div>
-      <div class="metrics" id="inventory"></div>
+
+    <div id="catalog-section" class="section-block">
+      <div class="section-header">
+        <div>
+          <h2>Événements à venir</h2>
+          <p class="section-subtitle">Catalogue synchronisé en temps réel avec MongoDB et Redis.</p>
+        </div>
+        <button type="button" id="refresh-events-btn" class="btn btn-secondary btn-sm">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+          Actualiser
+        </button>
+      </div>
+
+      <div class="filter-bar" role="search" aria-label="Filtrer les événements">
+        <div class="input-icon-wrap span-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="filter-search" type="search" placeholder="Rechercher un événement, un lieu, une ville...">
+        </div>
+        <select id="filter-category" aria-label="Filtrer par catégorie">
+          <option value="">Toutes les catégories</option>
+          <option value="Concert">Concert</option>
+          <option value="Sport">Sport</option>
+          <option value="Théâtre">Théâtre</option>
+          <option value="Festival">Festival</option>
+          <option value="Conférence">Conférence</option>
+          <option value="Autre">Autre</option>
+        </select>
+        <select id="filter-city" aria-label="Filtrer par ville">
+          <option value="">Toutes les villes</option>
+        </select>
+        <input id="filter-date" type="date" aria-label="Filtrer par date">
+        <button type="button" id="filter-reset" class="btn btn-secondary">Réinitialiser</button>
+      </div>
+
+      <div id="event-list" class="events-grid" aria-live="polite"></div>
+    </div>
+
+    <!-- ======= PARCOURS DE RÉSERVATION ======= -->
+    <div id="booking" class="panel panel-highlight section-block" hidden>
+      <div id="booking-header" class="section-header" style="margin-bottom: 10px;">
+        <div>
+          <span id="booking-category" class="badge badge-category">Événement</span>
+          <h2 id="event-name" style="margin-top: 8px;"></h2>
+          <p id="event-info" class="section-subtitle"></p>
+          <p id="event-description" class="field-hint" style="margin-top: 6px; font-size: 0.9rem;"></p>
+        </div>
+        <button type="button" id="close-booking" class="btn btn-secondary">Fermer</button>
+      </div>
+
+      <ol id="booking-stepper" class="stepper" aria-label="Étapes de réservation">
+        <li class="step active" data-step="1"><span class="step-num">1</span><span class="step-label">Choix de l'événement</span></li>
+        <li class="step" data-step="2"><span class="step-num">2</span><span class="step-label">File d'attente</span></li>
+        <li class="step" data-step="3"><span class="step-num">3</span><span class="step-label">Sélection de la place</span></li>
+        <li class="step" data-step="4"><span class="step-num">4</span><span class="step-label">Confirmation</span></li>
+        <li class="step" data-step="5"><span class="step-num">5</span><span class="step-label">Billet QR code</span></li>
+      </ol>
+
+      <div id="inventory-metrics" class="metrics-grid"></div>
       <p id="booking-status" class="status" aria-live="polite"></p>
-      <button id="join">Rejoindre la file d'attente</button>
-      <div id="seat-panel" hidden>
-        <h3>Plan des places</h3>
-        <p><span class="legend free"></span> Disponible <span class="legend busy"></span> Indisponible <span class="legend selected"></span> Sélectionnée</p>
-        <div class="stage">SCÈNE / TERRAIN</div>
+
+      <div id="step-join" style="text-align: center; padding: 18px 0;">
+        <p style="margin-bottom: 16px;">Rejoignez la file d'attente virtuelle pour accéder au plan interactif de la salle.</p>
+        <button type="button" id="join" class="btn btn-primary btn-lg">
+          Rejoindre la file d'attente
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+
+      <div id="step-queue" class="queue-box" hidden>
+        <span class="eyebrow">File d'attente virtuelle FIFO</span>
+        <p style="margin-top: 12px;">Votre position actuelle</p>
+        <div id="queue-position-num" class="queue-position">—</div>
+        <p id="queue-detail" class="field-hint">Maintenez cette page ouverte, l'admission est automatique.</p>
+        <div class="progress-track">
+          <div id="queue-progress-bar" class="progress-fill"></div>
+        </div>
+        <p id="queue-progress-label" class="field-hint">Connexion à Redis...</p>
+      </div>
+
+      <div id="step-seats" hidden>
+        <div class="section-header" style="margin-top: 18px; margin-bottom: 12px;">
+          <h3>Plan interactif des places</h3>
+          <span id="admission-timer" class="badge badge-gold">Admission active</span>
+        </div>
+        <div class="seat-legend" aria-label="Légende du plan">
+          <span class="legend-item"><span class="legend-dot free"></span> Place disponible</span>
+          <span class="legend-item"><span class="legend-dot selected"></span> Place sélectionnée</span>
+          <span class="legend-item"><span class="legend-dot held"></span> Temporairement réservée</span>
+          <span class="legend-item"><span class="legend-dot sold"></span> Place vendue</span>
+        </div>
+        <div class="stage-arc">SCÈNE / TERRAIN</div>
         <div id="seats"></div>
-        <p id="seat-selected">Sélectionnez une place ou choisissez une place automatique.</p>
-        <button id="reserve">Bloquer la place</button>
+        <div class="selection-bar">
+          <div>
+            <strong id="seat-selected" style="color: var(--text-primary);">Sélectionnez une place verte ou laissez le choix automatique.</strong>
+            <span class="field-hint">La place choisie est bloquée atomiquement par Redis pendant la confirmation.</span>
+          </div>
+          <button type="button" id="reserve" class="btn btn-primary btn-lg">Bloquer la place</button>
+        </div>
       </div>
-      <div id="hold-panel" hidden>
-        <h3>Réservation temporaire</h3>
-        <p id="hold-info"></p>
-        <p class="timer" id="countdown" aria-live="polite"></p>
-        <button id="confirm">Confirmer l'achat (simulation)</button>
-        <p>Le paiement est simulé pour le projet.</p>
+
+      <div id="step-hold" class="hold-card" hidden>
+        <span class="eyebrow">Réservation temporaire active</span>
+        <h3 style="margin-top: 14px;" id="hold-info"></h3>
+        <p style="margin-top: 8px;">Temps restant (synchronisé avec l'horloge du serveur Redis)</p>
+        <div class="timer" id="countdown" aria-live="polite">--:--</div>
+        <div class="progress-track" style="max-width: 380px; margin: 12px auto 22px;">
+          <div id="hold-progress-bar" class="progress-fill" style="width: 100%;"></div>
+        </div>
+        <button type="button" id="confirm" class="btn btn-gold btn-lg">Confirmer la réservation et générer le billet</button>
+        <p class="field-hint" style="margin-top: 12px;">Paiement simulé dans le cadre du projet pédagogique Master Data &amp; IA.</p>
       </div>
-      <div id="ticket-panel" class="ticket" hidden>
-        <h3>Votre billet</h3>
-        <div id="ticket-info"></div>
-        <img id="ticket-qr" alt="QR code du billet" width="200" height="200">
-        <p><a id="qr-download" download="billet-qr.png">Télécharger le QR code</a></p>
-        <button id="print-ticket" class="secondary">Imprimer le billet</button>
+
+      <div id="step-ticket" hidden>
+        <div class="eticket">
+          <div class="eticket-main">
+            <div class="eticket-brand">
+              <span class="badge badge-status-active">Billet confirmé</span>
+              <strong style="color: var(--accent-gold); font-family: var(--font-display);">PlaceLibre</strong>
+            </div>
+            <h2 id="ticket-event-name"></h2>
+            <div class="eticket-grid">
+              <div class="eticket-field"><span>Date et heure</span><strong id="ticket-date"></strong></div>
+              <div class="eticket-field"><span>Salle / Lieu</span><strong id="ticket-venue"></strong></div>
+              <div class="eticket-field"><span>Place</span><strong id="ticket-seat"></strong></div>
+              <div class="eticket-field gold"><span>Prix payé</span><strong id="ticket-price"></strong></div>
+            </div>
+            <div class="eticket-id" id="ticket-code-display"></div>
+          </div>
+          <div class="eticket-qr-side">
+            <div class="qr-frame">
+              <img id="ticket-qr" alt="QR code du billet" width="184" height="184">
+            </div>
+            <p class="field-hint">Présentez ce QR code au contrôle d'entrée.</p>
+            <div class="eticket-actions" style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;">
+              <a id="qr-download" class="btn btn-primary btn-sm" download="billet-qr.png">Télécharger QR</a>
+              <button type="button" id="print-ticket" class="btn btn-secondary btn-sm">Imprimer</button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
-  <section id="control" class="page" hidden>
-    <h1>Contrôle à l'entrée</h1>
-    <p>Scannez le QR avec un téléphone, ouvrez son lien ou collez le code du billet.</p>
-    <form id="control-form" class="panel form">
-      <label for="ticket-id">Identifiant du billet</label>
-      <input id="ticket-id" required placeholder="Code du billet ou lien de contrôle">
-      <label for="check-event">Événement à contrôler</label>
-      <select id="check-event" required></select>
-      <label for="staff-pin">Code agent</label>
-      <input id="staff-pin" type="password" required placeholder="PIN">
-      <button type="submit">Vérifier et valider l'entrée</button>
-      <p id="control-result" class="status" aria-live="polite"></p>
-    </form>
+
+  <!-- ======= PAGE MES BILLETS ======= -->
+  <section id="page-my-tickets" class="page-view" hidden>
+    <div class="section-header">
+      <div>
+        <span class="eyebrow">Portefeuille numérique</span>
+        <h1 style="margin-top: 10px; font-size: clamp(1.8rem, 3.5vw, 2.5rem);">Mes billets</h1>
+        <p class="section-subtitle">Retrouvez les billets émis sur cet appareil ou recherchez un billet par son identifiant.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <form id="lookup-ticket-form" style="display: flex; gap: 12px; flex-wrap: wrap; align-items: end;">
+        <div style="flex: 1; min-width: 240px;">
+          <label for="lookup-ticket-input">Rechercher un billet par identifiant</label>
+          <input id="lookup-ticket-input" placeholder="Collez l'identifiant du billet (32 caractères hexadécimaux)">
+        </div>
+        <button type="submit" class="btn btn-primary">Afficher le billet</button>
+      </form>
+      <div id="lookup-ticket-preview" style="margin-top: 18px;"></div>
+    </div>
+    <div class="section-block">
+      <h2>Billets enregistrés dans ce navigateur</h2>
+      <div id="my-tickets-list" class="tickets-list"></div>
+    </div>
   </section>
-  <section id="stats" class="page" hidden>
-    <div class="section-heading"><h1>Statistiques de vente</h1><button id="refresh-stats" class="secondary">Actualiser</button></div>
-    <p>Résultats calculés par agrégation MongoDB à partir des billets émis.</p>
-    <div id="stats-metrics" class="metrics"></div>
-    <div class="table-wrap"><table><thead><tr><th>Événement</th><th>Places</th><th>Billets</th><th>Remplissage</th><th>Recettes</th><th>Entrées</th></tr></thead>
-      <tbody id="stats-table"></tbody></table></div>
+
+  <!-- ======= PAGE CONTRÔLE DES BILLETS ======= -->
+  <section id="page-control" class="page-view" hidden>
+    <div style="max-width: 720px; margin: 0 auto;">
+      <span class="eyebrow">Espace agent de contrôle</span>
+      <h1 style="margin-top: 12px; font-size: clamp(1.85rem, 3.8vw, 2.6rem);">Contrôle des billets</h1>
+      <p class="section-subtitle" style="margin-bottom: 22px;">Vérification atomique MongoDB : un billet ne peut jamais être validé deux fois, même lors de scans simultanés.</p>
+      <form id="control-form" class="panel" style="display: grid; gap: 18px;">
+        <div>
+          <label for="ticket-id">Identifiant du billet ou lien QR</label>
+          <input id="ticket-id" required placeholder="Collez le code du billet ou l'URL issue du QR code">
+        </div>
+        <div class="form-grid">
+          <div>
+            <label for="check-event">Événement à contrôler</label>
+            <select id="check-event" required></select>
+          </div>
+          <div>
+            <label for="staff-pin">Code agent (PIN)</label>
+            <input id="staff-pin" type="password" required placeholder="Saisissez votre PIN agent" autocomplete="off">
+          </div>
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button type="submit" class="btn btn-primary btn-lg" style="flex: 1;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+            Vérifier et valider l'entrée
+          </button>
+          <button type="button" id="control-clear-btn" class="btn btn-secondary">Effacer</button>
+        </div>
+      </form>
+      <div id="control-result-container" aria-live="polite"></div>
+    </div>
   </section>
+
   <p id="global-error" class="status error" role="alert"></p>
 </main>
-<footer>Projet NoSQL — Hanae El Haddani &amp; Salma Marouani</footer>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span><strong style="color: var(--text-primary);">PlaceLibre</strong> — Billetterie distribuée MongoDB &amp; Redis</span>
+  </div>
+</footer>
+
+<div id="toast-container" class="toast-container" aria-live="polite"></div>
 </body>
 </html>

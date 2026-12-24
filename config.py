@@ -1,5 +1,7 @@
 """Connexions aux deux bases. Les variables Docker remplacent les défauts locaux."""
 import os
+from pathlib import Path
+import secrets
 from pymongo import MongoClient
 from pymongo.write_concern import WriteConcern
 from redis import Redis
@@ -17,5 +19,10 @@ ADMISSION_MS = 60_000
 ADMISSION_LIMIT = 100
 PUBLIC_URL = os.getenv("PUBLIC_URL", "http://localhost:5000").rstrip("/")
 STAFF_PIN = os.getenv("STAFF_PIN", "demo1234")
+ADMIN_USER = os.getenv("ADMIN_USER", "admin")
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "admin1234")
+SECRET_KEY = os.getenv("FLASK_SECRET_KEY") or os.getenv("SECRET_KEY") or secrets.token_hex(32)
+UPLOAD_DIR = Path(__file__).parent / "static" / "uploads"
+MAX_UPLOAD_BYTES = 4 * 1024 * 1024
 if HOLD_MS <= 0:
     raise ValueError("HOLD_SECONDS doit être positif")

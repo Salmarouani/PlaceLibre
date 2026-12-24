@@ -32,7 +32,12 @@ services:
       DB_NAME: billetterie
       HOLD_SECONDS: ${HOLD_SECONDS:-120}
       STAFF_PIN: ${STAFF_PIN:-demo1234}
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin1234}
+      FLASK_SECRET_KEY: ${FLASK_SECRET_KEY:-}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:5000}
+    volumes:
+      - uploads_data:/app/static/uploads
     depends_on:
       mongo:
         condition: service_healthy
@@ -51,3 +56,4 @@ services:
 volumes:
   mongo_data:
   redis_data:
+  uploads_data:

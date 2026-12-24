@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Créer un événement — PlaceLibre</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script defer src="{{ url_for('static', filename='admin.js') }}"></script>
+</head>
+<body data-page="admin-create" data-authenticated="yes">
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg>
+      </span>
+      <span>Place<span class="brand-accent">Libre</span></span>
+    </a>
+    <nav class="main-nav open" style="display: flex; flex-direction: row; width: auto; padding: 0;">
+      <a class="nav-link" href="/">Accueil</a>
+      <a class="nav-link" href="/admin">Tableau de bord</a>
+      <a class="nav-link nav-admin active" href="/admin/create">Nouvel événement</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="section-header" style="margin-bottom: 24px;">
+    <div>
+      <span class="eyebrow">Publication assistée MongoDB + Redis</span>
+      <h1 style="margin-top: 10px; font-size: clamp(1.8rem, 3.6vw, 2.5rem);">Créer un événement</h1>
+      <p class="section-subtitle">Configurez la fiche événement, sélectionnez ou créez une salle, puis visualisez le plan avant validation.</p>
+    </div>
+    <a href="/admin" class="btn btn-secondary">Retour au tableau de bord</a>
+  </div>
+
+  <form id="create-event-form" class="create-layout">
+    <!-- Colonne Formulaire -->
+    <div style="display: grid; gap: 22px;">
+      <!-- Bloc 1 : Informations -->
+      <div class="panel">
+        <h2 style="margin-bottom: 18px;">1. Informations générales</h2>
+        <div class="form-grid">
+          <div class="span-2">
+            <label for="ev-name">Nom de l'événement *</label>
+            <input id="ev-name" required maxlength="140" placeholder="Ex : Soirée Gnawa Électro">
+          </div>
+          <div>
+            <label for="ev-kind">Catégorie *</label>
+            <select id="ev-kind" required>
+              {% for cat in categories %}
+              <option value="{{ cat }}">{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="ev-date">Date et heure *</label>
+            <input id="ev-date" type="datetime-local" required>
+          </div>
+          <div>
+            <label for="ev-city">Ville *</label>
+            <input id="ev-city" required maxlength="80" placeholder="Ex : Casablanca">
+          </div>
+          <div>
+            <label for="ev-venue">Lieu *</label>
+            <input id="ev-venue" required maxlength="120" placeholder="Ex : Megarama / Complexe Mohammed V">
+          </div>
+          <div class="span-2">
+            <label for="ev-description">Description</label>
+            <textarea id="ev-description" maxlength="1500" placeholder="Présentez le programme, les artistes, les horaires d'ouverture des portes..."></textarea>
+          </div>
+          <div class="span-2">
+            <label for="ev-cover-url">Image de couverture (URL ou importation)</label>
+            <div style="display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center;">
+              <input id="ev-cover-url" type="text" placeholder="https://... (optionnel : une illustration premium par défaut sera utilisée)">
+              <label class="btn btn-secondary btn-sm" style="margin: 0; cursor: pointer;">
+                Importer une image
+                <input id="ev-cover-file" type="file" accept=".png,.jpg,.jpeg,.webp,.gif" hidden>
+              </label>
+            </div>
+            <span id="upload-status" class="field-hint">Formats acceptés : PNG, JPG, WEBP, GIF (max 4 Mo).</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloc 2 : Salle & Tarifs -->
+      <div class="panel">
+        <h2 style="margin-bottom: 14px;">2. Salle, sections &amp; tarification (MAD)</h2>
+
+        <div class="mode-tabs" role="tablist">
+          <button type="button" class="mode-tab active" data-room-mode="new" role="tab" aria-selected="true">Créer une nouvelle salle</button>
+          <button type="button" class="mode-tab" data-room-mode="existing" role="tab" aria-selected="false">Utiliser une salle existante</button>
+        </div>
+
+        <!-- Mode : Nouvelle salle -->
+        <div id="room-new-panel">
+          <div class="form-grid" style="margin-bottom: 16px;">
+            <div>
+              <label for="new-room-name">Nom de la salle *</label>
+              <input id="new-room-name" placeholder="Ex : Grand Auditorium Atlas">
+            </div>
+            <div>
+              <label for="section-count-display">Nombre de sections</label>
+              <input id="section-count-display" type="number" min="1" max="20" value="2">
+              <span class="field-hint">Modifiez le nombre ou utilisez le bouton d'ajout ci-dessous.</span>
+            </div>
+          </div>
+
+          <div id="sections-builder"></div>
+
+          <button type="button" id="add-section-btn" class="btn btn-secondary btn-sm" style="margin-top: 6px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+            Ajouter une section
+          </button>
+        </div>
+
+        <!-- Mode : Salle existante -->
+        <div id="room-existing-panel" hidden>
+          <div style="margin-bottom: 16px;">
+            <label for="existing-room-select">Choisir une salle existante *</label>
+            <select id="existing-room-select"></select>
+            <span id="existing-room-info" class="field-hint"></span>
+          </div>
+          <div id="existing-room-tariffs" class="form-grid"></div>
+        </div>
+      </div>
+
+      <p id="create-error" class="status error" role="alert"></p>
+
+      <div style="display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap;">
+        <a href="/admin" class="btn btn-secondary btn-lg">Annuler</a>
+        <button type="submit" id="create-submit-btn" class="btn btn-primary btn-lg">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg>
+          Créer l'événement
+        </button>
+      </div>
+    </div>
+
+    <!-- Colonne Aperçu en direct -->
+    <aside class="sticky-preview">
+      <div class="panel panel-highlight">
+        <span class="eyebrow">Aperçu avant validation</span>
+        <div class="cover-preview" style="margin-top: 14px;">
+          <img id="preview-cover-img" src="/static/covers/concert.svg" alt="Aperçu couverture">
+        </div>
+        <h3 id="preview-name">Nouvel événement</h3>
+        <p id="preview-meta" class="field-hint" style="font-size: 0.88rem; margin: 6px 0 14px;">Catégorie · Ville · Date</p>
+
+        <div class="metrics-grid" style="margin: 12px 0;">
+          <div class="metric-card gold">
+            <span>Capacité totale</span>
+            <strong id="preview-capacity">0</strong>
+          </div>
+          <div class="metric-card pink">
+            <span>Prix min.</span>
+            <strong id="preview-min-price">—</strong>
+          </div>
+        </div>
+
+        <div style="margin-top: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <strong style="font-size: 0.92rem;">Aperçu du plan des places</strong>
+            <span id="preview-sections-count" class="badge badge-gold">0 section</span>
+          </div>
+          <div class="stage-arc" style="margin: 10px auto 14px; padding: 8px;">SCÈNE / TERRAIN</div>
+          <div id="preview-seat-map" style="max-height: 320px; overflow: auto;"></div>
+        </div>
+      </div>
+    </aside>
+  </form>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span><strong style="color: var(--text-primary);">PlaceLibre</strong> — Création d'événements</span>
+    <span>Initialisation atomique Redis via <code>inventory.initialize()</code></span>
+  </div>
+</footer>
+
+<div id="toast-container" class="toast-container" aria-live="polite"></div>
+</body>
+</html>

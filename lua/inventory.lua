@@ -86,15 +86,21 @@ end
 
 if op == "status" then
     local token = ARGV[2]
+    local total_waiting = redis.call("LLEN", queue)
+    local total_admitted = redis.call("ZCARD", admitted)
     local until_at = redis.call("ZSCORE", admitted, token)
     if until_at and tonumber(until_at) > now then
-        return result({ok=true, state="ADMITTED", expires_at=tonumber(until_at)})
+        return result({ok=true, state="ADMITTED", expires_at=tonumber(until_at),
+                       remaining_ms=math.max(0, tonumber(until_at)-now),
+                       server_time=now, waiting=total_waiting, admitted=total_admitted})
     end
     local position = redis.call("LPOS", queue, token)
     if position then
-        return result({ok=true, state="WAITING", position=position+1})
+        return result({ok=true, state="WAITING", position=position+1,
+                       waiting=total_waiting, admitted=total_admitted, server_time=now})
     end
-    return result({ok=true, state="FINISHED_OR_EXPIRED"})
+    return result({ok=true, state="FINISHED_OR_EXPIRED",
+                   waiting=total_waiting, admitted=total_admitted, server_time=now})
 end
 
 if op == "reserve" then
@@ -103,7 +109,9 @@ if op == "reserve" then
     local existing = redis.call("HGET", holds, token)
     if existing then
         if release(token) then return error("EXPIRED") end
-        return result({ok=true, reservation=cjson.decode(existing)})
+        local ex = cjson.decode(existing)
+        return result({ok=true, reservation=ex, server_time=now,
+                       remaining_ms=math.max(0, ex.expires_at-now)})
     end
     if redis.call("HEXISTS", confirmed, token) == 1 then
         return error("ALREADY_CONFIRMED")
@@ -133,7 +141,8 @@ if op == "reserve" then
     redis.call("ZREM", admitted, token)
     redis.call("HSET", holds, token, cjson.encode(h))
     redis.call("ZADD", expiry, h.expires_at, token)
-    return result({ok=true, reservation=h})
+    return result({ok=true, reservation=h, server_time=now,
+                   remaining_ms=math.max(0, h.expires_at-now)})
 end
 
 if op == "confirm" then
@@ -168,6 +177,26 @@ if op == "availability" then
                    held=redis.call("HLEN", holds), sold=redis.call("HLEN", sold),
                    waiting=redis.call("LLEN", queue),
                    admitted=redis.call("ZCARD", admitted),
-                   pending=redis.call("HLEN", pending)})
+                   pending=redis.call("HLEN", pending),
+                   server_time=now})
+end
+
+-- Mise à jour atomique des tarifs uniquement si aucune réservation/vente n'existe.
+if op == "update_prices" then
+    reap()
+    if redis.call("HLEN", holds) > 0 or redis.call("HLEN", sold) > 0 or
+       redis.call("HLEN", pending) > 0 then
+        return error("TARIFFS_LOCKED")
+    end
+    local seats = cjson.decode(ARGV[2])
+    for _, seat in ipairs(seats) do
+        if redis.call("HEXISTS", prices, seat.id) == 0 then
+            return error("INVALID_SEAT")
+        end
+    end
+    for _, seat in ipairs(seats) do
+        redis.call("HSET", prices, seat.id, seat.price)
+    end
+    return result({ok=true, updated=#seats})
 end
 return error("UNKNOWN_OPERATION")

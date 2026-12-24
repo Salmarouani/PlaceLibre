@@ -1,5 +1,32 @@
+# Configuration confidentielle
 .env
-.venv/
+.env.*
+!.env.example
+
+# Python
 __pycache__/
 *.pyc
+*.pyo
+.venv/
+venv/
+
+# Tests
 .pytest_cache/
+.coverage
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Données locales
+mongo_data/
+redis_data/
+*.rdb
+*.aof
+
+# Windows
+Thumbs.db
+Desktop.ini

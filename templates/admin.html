@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administration — PlaceLibre</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script defer src="{{ url_for('static', filename='admin.js') }}"></script>
+</head>
+<body data-page="admin-dashboard" data-authenticated="{{ 'yes' if authenticated else 'no' }}">
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg>
+      </span>
+      <span>Place<span class="brand-accent">Libre</span></span>
+    </a>
+    <nav class="main-nav open" style="display: flex; flex-direction: row; width: auto; padding: 0;">
+      <a class="nav-link" href="/">Accueil</a>
+      <a class="nav-link" href="/events">Événements</a>
+      <a class="nav-link" href="/tickets">Mes billets</a>
+      <a class="nav-link" href="/control">Contrôle</a>
+      <a class="nav-link nav-admin active" href="/admin">Administration</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ======= ÉCRAN DE CONNEXION ADMIN ======= -->
+  <section id="admin-login-section" class="auth-wrap" {% if authenticated %}hidden{% endif %}>
+    <div class="panel panel-highlight">
+      <span class="eyebrow">Accès protégé</span>
+      <h1 style="margin-top: 14px; font-size: 1.9rem;">Espace Administrateur</h1>
+      <p class="section-subtitle" style="margin-bottom: 22px;">Connectez-vous pour gérer les événements, les salles et consulter les statistiques temps réel.</p>
+      <form id="admin-login-form" style="display: grid; gap: 16px;">
+        <div>
+          <label for="admin-username">Identifiant</label>
+          <input id="admin-username" type="text" required autocomplete="username" placeholder="Nom d'utilisateur">
+        </div>
+        <div>
+          <label for="admin-password">Mot de passe</label>
+          <input id="admin-password" type="password" required autocomplete="current-password" placeholder="Mot de passe administrateur">
+        </div>
+        <p id="admin-login-error" class="status error" role="alert"></p>
+        <button type="submit" id="admin-login-btn" class="btn btn-primary btn-lg">Se connecter</button>
+      </form>
+      <p class="field-hint" style="margin-top: 18px; text-align: center;">Les identifiants sont vérifiés côté serveur via session Flask sécurisée.</p>
+    </div>
+  </section>
+
+  <!-- ======= TABLEAU DE BORD ADMINISTRATEUR ======= -->
+  <section id="admin-dashboard-section" {% if not authenticated %}hidden{% endif %}>
+    <div class="section-header" style="margin-bottom: 26px;">
+      <div>
+        <span class="eyebrow">Tableau de bord organisateur</span>
+        <h1 style="margin-top: 10px; font-size: clamp(1.8rem, 3.6vw, 2.5rem);">Pilotage des événements</h1>
+        <p class="section-subtitle">Vue unifiée MongoDB (billets émis &amp; recettes) et Redis (stocks, réservations temporaires &amp; files FIFO).</p>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+        <a href="/admin/create" class="btn btn-primary btn-lg">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+          Créer un événement
+        </a>
+        <button type="button" id="admin-refresh-btn" class="btn btn-secondary">Actualiser</button>
+        <button type="button" id="admin-logout-btn" class="btn btn-ghost">Déconnexion</button>
+      </div>
+    </div>
+
+    <div id="kpi-grid" class="kpi-grid" aria-live="polite"></div>
+
+    <div class="panel">
+      <div class="section-header" style="margin-bottom: 16px;">
+        <div>
+          <h2>Gestion des événements</h2>
+          <p class="field-hint">Les modifications structurelles de salle/capacité sont bloquées pour garantir la cohérence des billets.</p>
+        </div>
+        <label style="display: inline-flex; align-items: center; gap: 8px; margin: 0; font-weight: 500; cursor: pointer;">
+          <input id="toggle-test-events" type="checkbox" style="width: auto;" checked>
+          Afficher les événements de test
+        </label>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Événement</th>
+              <th>Catégorie</th>
+              <th>Date / Lieu</th>
+              <th>Statut</th>
+              <th>Capacité</th>
+              <th>Vendus</th>
+              <th>Dispo.</th>
+              <th>Réservés</th>
+              <th>File</th>
+              <th>Recettes</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="admin-events-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ======= MODAL : STATISTIQUES DÉTAILLÉES ======= -->
+<div id="stats-modal" class="modal-backdrop" hidden>
+  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="stats-modal-title">
+    <div class="modal-header">
+      <div>
+        <span class="eyebrow">Statistiques MongoDB &amp; Redis</span>
+        <h2 id="stats-modal-title" style="margin-top: 8px;"></h2>
+      </div>
+      <button type="button" class="btn btn-ghost" data-close-modal="stats-modal">Fermer</button>
+    </div>
+    <div id="stats-modal-body"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" data-close-modal="stats-modal">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======= MODAL : MODIFIER ÉVÉNEMENT ======= -->
+<div id="edit-modal" class="modal-backdrop" hidden>
+  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+    <div class="modal-header">
+      <div>
+        <span class="eyebrow">Modification sécurisée</span>
+        <h2 id="edit-modal-title" style="margin-top: 8px;">Modifier l'événement</h2>
+      </div>
+      <button type="button" class="btn btn-ghost" data-close-modal="edit-modal">Fermer</button>
+    </div>
+    <form id="edit-event-form" style="display: grid; gap: 16px;">
+      <input type="hidden" id="edit-event-id">
+      <div class="form-grid">
+        <div class="span-2">
+          <label for="edit-name">Nom de l'événement</label>
+          <input id="edit-name" required>
+        </div>
+        <div>
+          <label for="edit-kind">Catégorie</label>
+          <select id="edit-kind" required>
+            <option value="Concert">Concert</option>
+            <option value="Sport">Sport</option>
+            <option value="Théâtre">Théâtre</option>
+            <option value="Festival">Festival</option>
+            <option value="Conférence">Conférence</option>
+            <option value="Autre">Autre</option>
+            <option value="Match">Match</option>
+            <option value="Spectacle">Spectacle</option>
+          </select>
+        </div>
+        <div>
+          <label for="edit-date">Date et heure</label>
+          <input id="edit-date" type="datetime-local" required>
+        </div>
+        <div>
+          <label for="edit-city">Ville</label>
+          <input id="edit-city" required>
+        </div>
+        <div>
+          <label for="edit-venue">Lieu</label>
+          <input id="edit-venue" required>
+        </div>
+        <div class="span-2">
+          <label for="edit-cover">Image de couverture (URL ou chemin /static/...)</label>
+          <input id="edit-cover" placeholder="Laissez vide pour l'illustration par défaut">
+        </div>
+        <div class="span-2">
+          <label for="edit-description">Description</label>
+          <textarea id="edit-description"></textarea>
+        </div>
+      </div>
+
+      <div id="edit-tariffs-section" style="padding: 14px; border-radius: 12px; background: rgba(17,5,44,0.55); border: 1px solid var(--border-glow);">
+        <strong style="display: block; margin-bottom: 6px;">Tarifs par section (MAD)</strong>
+        <p id="edit-tariffs-note" class="field-hint" style="margin-bottom: 10px;"></p>
+        <div id="edit-tariffs-grid" class="form-grid"></div>
+      </div>
+
+      <p id="edit-error" class="status error" role="alert"></p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="edit-modal">Annuler</button>
+        <button type="submit" id="edit-save-btn" class="btn btn-primary">Enregistrer les modifications</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span><strong style="color: var(--text-primary);">PlaceLibre</strong> — Console d'administration sécurisée</span>
+    
+  </div>
+</footer>
+
+<div id="toast-container" class="toast-container" aria-live="polite"></div>
+</body>
+</html>

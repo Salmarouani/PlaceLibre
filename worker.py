@@ -28,7 +28,7 @@ def main():
     logging.info("Worker démarré")
     while True:
         try:
-            for event in db.events.find({}, {"_id": 1}):
+            for event in db.events.find({"inventory_initialized": {"$ne": False}}, {"_id": 1}):
                 process_event(event["_id"])
         except Exception:
             logging.exception("Bases momentanément indisponibles")

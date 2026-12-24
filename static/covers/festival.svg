@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="800" y2="450" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#11052C"/>
+      <stop offset="45%" stop-color="#3D087B"/>
+      <stop offset="100%" stop-color="#F43B86" stop-opacity="0.78"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="50%" cy="62%" r="36%">
+      <stop offset="0%" stop-color="#FFE459" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#F43B86" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#3D087B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <circle cx="400" cy="255" r="210" fill="url(#sun)"/>
+  <circle cx="400" cy="235" r="88" fill="#FFE459" opacity="0.88"/>
+  <g stroke="#11052C" stroke-width="8" opacity="0.75">
+    <line x1="295" y1="255" x2="505" y2="255"/>
+    <line x1="305" y1="278" x2="495" y2="278"/>
+    <line x1="322" y1="300" x2="478" y2="300"/>
+  </g>
+  <path d="M0 320 L140 270 L280 310 L400 265 L540 310 L680 265 L800 305 V450 H0 Z" fill="#11052C" opacity="0.82"/>
+  <g fill="#FFE459">
+    <circle cx="150" cy="110" r="4"/><circle cx="240" cy="70" r="3"/><circle cx="580" cy="95" r="5"/>
+    <circle cx="670" cy="140" r="3.5"/><circle cx="470" cy="60" r="3"/>
+  </g>
+</svg>
